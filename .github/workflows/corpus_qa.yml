@@ -20,10 +20,15 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -r requirements.txt httpx
+
       - name: Audit Corpus Invariants (6 Invariant Quality Gate)
         run: |
           python3 engine/lint_corpus.py
 
-      - name: Verify Corpus & Database QA Test Suite
+      - name: Verify Corpus, Database & Retrieval QA Test Suites
         run: |
-          python3 -m unittest tests/test_corpus_qa.py
+          python3 -m unittest discover -s tests -v

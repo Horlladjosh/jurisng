@@ -292,8 +292,8 @@
 
                 <!-- Discrete Alternative Browse Link (Fully linked single text without arrow) -->
                 <div class="pt-2 sm:pt-3 text-center">
-                    <button type="button" onclick="showLibraryView()" class="text-xs font-semibold text-spruce-700 dark:text-spruce-400 hover:text-spruce-900 dark:hover:text-spruce-200 underline underline-offset-4 decoration-spruce-600 dark:decoration-spruce-400 hover:decoration-spruce-800 dark:hover:decoration-spruce-200 leading-relaxed transition cursor-pointer">
-                        Or browse the complete Statutory Library (134 Acts, 10,114 Sections)
+                    <button type="button" id="homeBrowseLibraryBtn" onclick="showLibraryView()" class="text-xs font-semibold text-spruce-700 dark:text-spruce-400 hover:text-spruce-900 dark:hover:text-spruce-200 underline underline-offset-4 decoration-spruce-600 dark:decoration-spruce-400 hover:decoration-spruce-800 dark:hover:decoration-spruce-200 leading-relaxed transition cursor-pointer">
+                        Or browse the complete Statutory Library (134 Acts, 10,179 Sections)
                     </button>
                 </div>
             </div>
@@ -394,7 +394,7 @@
                 <div class="border-b border-[#e5e7eb] dark:border-[#262a34] pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div>
                         <h1 class="text-2xl font-editorial font-bold tracking-tight text-ink-900 dark:text-white">Federal Statutory Corpus</h1>
-                        <p id="librarySubtitle" class="text-xs text-ink-500 dark:text-gray-400 mt-0.5">134 Federal Statutes & Official Gazettes (10,114 indexed sections) compiled from primary enactments.</p>
+                        <p id="librarySubtitle" class="text-xs text-ink-500 dark:text-gray-400 mt-0.5">134 Federal Statutes & Official Gazettes (10,179 indexed sections) compiled from primary enactments.</p>
                     </div>
                 </div>
 
@@ -1610,6 +1610,9 @@
 
                 const libEl = document.getElementById('librarySubtitle');
                 if (libEl) libEl.textContent = `${totalActs} Federal Statutes & Official Gazettes (${totalSections.toLocaleString()} indexed sections) compiled from primary enactments.`;
+
+                const homeBrowseEl = document.getElementById('homeBrowseLibraryBtn');
+                if (homeBrowseEl) homeBrowseEl.textContent = `Or browse the complete Statutory Library (${totalActs} Acts, ${totalSections.toLocaleString()} Sections)`;
             } catch (err) {
                 console.warn('Could not load dynamic statute stats', err);
             }

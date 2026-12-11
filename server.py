@@ -19,7 +19,7 @@ from dotenv import load_dotenv
 # Load local environment configuration (.env)
 load_dotenv()
 
-DB_PATH = Path("data/nigerian_law.db")
+DB_PATH = Path(os.environ.get("JURISNG_DB_PATH", "data/nigerian_law.db"))
 API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
 FEEDBACK_RECIPIENT_EMAIL = os.environ.get("FEEDBACK_RECIPIENT_EMAIL", "").strip()
@@ -169,7 +169,7 @@ app = FastAPI(
     version="1.0.0",
     description="""
 ### Nigerian Legal Intelligence & Statutory Retrieval API
-JurisNG indexes 134 certified Federal Statutes and Official Gazettes (10,114 verified sections) across the Federal Republic of Nigeria.
+JurisNG indexes 134 certified Federal Statutes and Official Gazettes (10,179 verified sections) across the Federal Republic of Nigeria.
 
 ---
 **⚠️ LEGAL DISCLAIMER & TERMS OF USE:**

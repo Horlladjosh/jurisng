@@ -1,6 +1,6 @@
 # JurisNG Engineering Timeline & Development History
 
-This document provides a comprehensive, date-stamped chronological history of the **JurisNG** platform (formerly *Nigerian Law Engine / NaijaLex*), tracing the journey from the early experiments with isolated scripts and 10–12 statutes to a production-grade statutory intelligence engine indexing 128 federal enactments (9,959 verified sections).
+This document provides a comprehensive, date-stamped chronological history of the **JurisNG** platform (formerly *Nigerian Law Engine / NaijaLex*), tracing the journey from the early experiments with isolated scripts and 10–12 statutes to a production-grade statutory intelligence engine indexing 134 federal enactments (10,179 verified sections).
 
 ---
 
@@ -159,3 +159,14 @@ This document provides a comprehensive, date-stamped chronological history of th
     * Remediated **Firearms Act** (all 38 sections re-extracted with PyMuPDF, official Parts assigned, zero split words).
     * Remediated minor kerning splits in **FCCPA 2018** (Sec 34, 68, 87, 88, 99), **Motor Vehicles (Third Party Insurance) Act** (Sec 11, 16, 23), and **NAFDAC Act** (Sec 10, 20).
     * Result: **0 split words or kerning anomalies across all 10,114 sections** in the entire library.
+
+---
+
+### Milestone 13: Systemic Corpus Sanitization, 6-Invariant QA Gate & Statute Overview Resolver (October 21, 2026)
+* **Date:** 21 October 2026
+* **Corpus Size:** 134 Federal Statutes (10,179 verified sections)
+* **What Happened:**
+  * **Unpacked Mangled Sections & Schedule Cleanup:** Stripped glued Part/Chapter headers, unpacked embedded alteration sections (`CFRN 1999` ss. `16A`, `225A`, `254A–F`, restored `s. 319` citation), and remediated substantive text in `Legal Practitioners Act`, `SON Act`, `NDLEA Act`, `Electricity Act`, `Police Act`, `Factories Act`, and `Trustee Investments Act`.
+  * **Automated 6-Invariant Linter (`engine/lint_corpus.py`):** Enforces zero bloat (`<= 30,000` chars), zero truncation (`>= 35` chars), clean section titles, disjoint alteration sections, unpacked bodies, and schema completeness across all 134 JSON files, integrated as a mandatory gate in `build_database.py`.
+  * **Domain-Locked Anti-Bleed Retrieval & Statute Resolver (`server.py`):** Added domain-constrained candidate scoring, sibling affinity, and `check_statute_overview` supporting full statute names and acronyms (`CFRN`, `CAMA`, `PIA`, `POPA`, `LPA`, `NDLEA Act`).
+  * **CI & Regression Test Suites (`.github/workflows/corpus_qa.yml`, `tests/`):** Added GitHub Actions QA workflow and unit tests verifying corpus invariants, SQLite/FTS5 integrity, and deterministic/domain-locked retrieval endpoints.
