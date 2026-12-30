@@ -141,6 +141,10 @@
             border-color: #262a34;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
         }
+        :focus-visible { outline: 2px solid #b88732 !important; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
     </style>
 </head>
 <body class="bg-[#fafafa] dark:bg-[#0e1014] text-ink-900 dark:text-gray-100 h-full flex antialiased selection:bg-spruce-100 selection:text-spruce-800 dark:selection:bg-spruce-900 dark:selection:text-spruce-100 overflow-hidden">
@@ -151,7 +155,7 @@
             
             <!-- Brand Header with Nigerian Coat/Scales Emblem & Mobile Close -->
             <div class="flex items-center justify-between px-1 py-1">
-                <div class="flex items-center gap-2.5 cursor-pointer" onclick="showSearchHome()">
+                <div class="flex items-center gap-2.5 cursor-pointer" role="button" tabindex="0" data-action="showSearchHome">
                     <div class="w-8 h-8 rounded-md bg-spruce-600 text-white flex items-center justify-center shadow-xs shrink-0">
                         <i class="ph ph-scales text-lg"></i>
                     </div>
@@ -162,17 +166,17 @@
                         <div class="text-[10px] uppercase font-semibold tracking-wider text-brass-700 dark:text-brass-400 font-mono">Federal Law Engine</div>
                     </div>
                 </div>
-                <button onclick="closeMobileSidebar()" aria-label="Close Menu" class="md:hidden p-1.5 rounded-lg text-ink-500 hover:text-ink-900 dark:text-gray-400 dark:hover:text-white hover:bg-white dark:hover:bg-[#181b22] transition cursor-pointer">
+                <button data-action="closeMobileSidebar" aria-label="Close Menu" class="md:hidden p-1.5 rounded-lg text-ink-500 hover:text-ink-900 dark:text-gray-400 dark:hover:text-white hover:bg-white dark:hover:bg-[#181b22] transition cursor-pointer">
                     <i class="ph ph-x text-lg"></i>
                 </button>
             </div>
 
             <!-- Navigation Actions -->
             <div class="space-y-1.5" id="sidebarNavActions">
-                <button id="navHomeBtn" onclick="showSearchHome()" class="hidden w-full flex items-center justify-center px-3.5 py-2 rounded-lg bg-spruce-600 hover:bg-spruce-700 active:bg-spruce-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer text-center">
+                <button id="navHomeBtn" data-action="showSearchHome" class="hidden w-full flex items-center justify-center px-3.5 py-2 rounded-lg bg-spruce-600 hover:bg-spruce-700 active:bg-spruce-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer text-center">
                     <span>New Search</span>
                 </button>
-                <button id="navLibraryBtn" onclick="showLibraryView()" class="w-full flex items-center justify-center px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#181b22] border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 dark:hover:border-spruce-400 text-ink-900 dark:text-white hover:text-spruce-700 dark:hover:text-spruce-300 transition cursor-pointer text-xs font-semibold shadow-2xs hover:shadow-xs text-center">
+                <button id="navLibraryBtn" data-action="showLibraryView" class="w-full flex items-center justify-center px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#181b22] border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 dark:hover:border-spruce-400 text-ink-900 dark:text-white hover:text-spruce-700 dark:hover:text-spruce-300 transition cursor-pointer text-xs font-semibold shadow-2xs hover:shadow-xs text-center">
                     <span>Browse Statutory Library</span>
                 </button>
             </div>
@@ -181,7 +185,7 @@
             <div class="flex flex-col flex-1 min-h-0 pt-3 border-t border-[#e5e7eb] dark:border-[#262a34]">
                 <div class="flex items-center justify-between px-2 pb-1.5 shrink-0">
                     <span class="text-[10px] font-semibold tracking-wider text-ink-500 dark:text-gray-400 uppercase font-mono">Recent History</span>
-                    <button id="historyClearBtn" onclick="clearAllHistory()" class="hidden text-[10px] text-ink-500 dark:text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer">Clear</button>
+                    <button id="historyClearBtn" data-action="clearAllHistory" class="hidden text-[10px] text-ink-500 dark:text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer">Clear</button>
                 </div>
                 <div id="historyList" class="flex-1 overflow-y-auto space-y-1 pr-0.5 text-xs"></div>
             </div>
@@ -200,24 +204,21 @@
                 </div>
                 <div class="flex items-center gap-1.5">
                     <span id="watcherBadge" class="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-spruce-100 text-spruce-800 dark:bg-spruce-900/80 dark:text-spruce-200 dark:border dark:border-spruce-700">Active</span>
-                    <button onclick="triggerWatcherCheck(this)" id="watcherScanBtn" title="Sync with Gazette Feeds" class="p-1 rounded hover:bg-white dark:hover:bg-[#181b22] text-ink-400 dark:text-gray-400 hover:text-spruce-600 dark:hover:text-spruce-300 transition cursor-pointer">
-                        <i class="ph ph-arrows-clockwise text-xs"></i>
-                    </button>
                 </div>
             </div>
 
             <!-- Theme Switcher & Discrete Links -->
             <div class="flex items-center justify-between px-1 text-xs">
-                <button onclick="toggleTheme()" class="flex items-center gap-1.5 text-ink-600 dark:text-gray-300 hover:text-ink-900 dark:hover:text-white transition cursor-pointer font-medium text-[11px]">
+                <button data-action="toggleTheme" class="flex items-center gap-1.5 text-ink-600 dark:text-gray-300 hover:text-ink-900 dark:hover:text-white transition cursor-pointer font-medium text-[11px]">
                     <i id="themeIcon" class="ph ph-moon text-xs text-ink-500 dark:text-amber-400"></i>
                     <span id="themeLabel">Dark Mode</span>
                 </button>
                 <div class="flex items-center gap-1.5 text-[10px] text-ink-400 dark:text-gray-400 font-mono">
-                    <button onclick="openFeedbackModal()" class="hover:text-ink-900 dark:hover:text-white underline underline-offset-2 transition cursor-pointer">
+                    <button data-action="openFeedbackModal" class="hover:text-ink-900 dark:hover:text-white underline underline-offset-2 transition cursor-pointer">
                         Report a Bug
                     </button>
                     <span>•</span>
-                    <button onclick="openDisclaimerModal()" class="hover:text-ink-900 dark:hover:text-white underline underline-offset-2 transition cursor-pointer">
+                    <button data-action="openDisclaimerModal" class="hover:text-ink-900 dark:hover:text-white underline underline-offset-2 transition cursor-pointer">
                         Terms
                     </button>
                 </div>
@@ -226,22 +227,23 @@
     </aside>
 
     <!-- Main Workspace Area -->
+    <div id="sidebarBackdrop" data-action="closeMobileSidebar" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden"></div>
     <main class="flex-1 flex flex-col h-full overflow-hidden relative" id="workspace">
         <!-- Mobile Top Navigation Bar -->
         <div class="md:hidden flex items-center justify-between px-4 py-2.5 bg-[#f3f4f6] dark:bg-[#13161c] border-b border-[#e5e7eb] dark:border-[#262a34] shrink-0 z-10">
-            <div class="flex items-center gap-2 cursor-pointer" onclick="showSearchHome()">
+            <div class="flex items-center gap-2 cursor-pointer" role="button" tabindex="0" data-action="showSearchHome">
                 <div class="w-7 h-7 rounded bg-spruce-600 text-white flex items-center justify-center shadow-2xs">
                     <i class="ph ph-scales text-sm"></i>
                 </div>
                 <span class="font-bold text-xs tracking-tight">Juris<span class="text-spruce-600 dark:text-spruce-400 font-bold">NG</span></span>
             </div>
-            <button onclick="toggleMobileSidebar()" aria-label="Open Menu" class="p-1.5 rounded-lg text-ink-700 dark:text-gray-200 hover:bg-white dark:hover:bg-[#181b22] transition cursor-pointer">
+            <button data-action="toggleMobileSidebar" aria-label="Open Menu" aria-controls="sidebar" aria-expanded="false" class="p-1.5 rounded-lg text-ink-700 dark:text-gray-200 hover:bg-white dark:hover:bg-[#181b22] transition cursor-pointer">
                 <i class="ph ph-list text-xl"></i>
             </button>
         </div>
         
         <!-- Mobile Backdrop -->
-        <div id="sidebarBackdrop" onclick="closeMobileSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden"></div>
+
         
         <!-- Home State (Search Input) -->
         <div id="homeHeroState" class="flex-1 flex flex-col justify-between max-w-3xl w-full mx-auto px-4 sm:px-6 overflow-y-auto">
@@ -259,13 +261,13 @@
 
                 <!-- Modern Single-Row Search Bar with Inline Arrow Button -->
                 <div class="w-full max-w-2xl mx-auto paper-card rounded-2xl p-2 sm:p-2.5 transition-all focus-within:ring-2 focus-within:ring-spruce-600/20 focus-within:border-spruce-600 dark:focus-within:border-spruce-400 dark:bg-[#181b22] dark:border-[#262a34] shadow-sm">
-                    <form id="heroForm" class="flex items-center gap-2" onsubmit="event.preventDefault(); triggerSearch(document.getElementById('heroInput').value);">
+                    <form id="heroForm" class="flex items-center gap-2">
                         <div class="pl-2.5 text-ink-400 dark:text-gray-400 flex items-center shrink-0">
                             <i class="ph ph-magnifying-glass text-lg"></i>
                         </div>
                         <input 
                             type="text" 
-                            id="heroInput" 
+                            id="heroInput" aria-label="Search Nigerian statutes" maxlength="2000"
                             placeholder="Ask a legal scenario or cite a section (e.g. Labour Act §54, CAMA)..." 
                             class="w-full bg-transparent border-0 text-sm sm:text-base text-ink-900 dark:text-white placeholder-ink-400 dark:placeholder-gray-400 focus:ring-0 focus:outline-none py-1.5 px-1 font-sans"
                         />
@@ -277,22 +279,22 @@
 
                 <!-- Suggestions (2 on Mobile, 3 on Tablet/Desktop, No Icons) -->
                 <div class="flex flex-wrap items-center justify-center gap-2 pt-0.5">
-                    <button type="button" onclick="triggerSearch('late for class company deducts salary without agreement')" class="px-3.5 py-1.5 rounded-full bg-white dark:bg-[#181b22] hover:bg-[#f3f4f6] dark:hover:bg-[#222630] border border-[#e5e7eb] dark:border-[#262a34] text-ink-700 dark:text-gray-100 text-xs font-medium transition shadow-2xs hover:border-spruce-600 dark:hover:border-spruce-400 cursor-pointer">
+                    <button type="button" data-query="late for class company deducts salary without agreement" class="px-3.5 py-1.5 rounded-full bg-white dark:bg-[#181b22] hover:bg-[#f3f4f6] dark:hover:bg-[#222630] border border-[#e5e7eb] dark:border-[#262a34] text-ink-700 dark:text-gray-100 text-xs font-medium transition shadow-2xs hover:border-spruce-600 dark:hover:border-spruce-400 cursor-pointer">
                         Salary deductions without consent
                     </button>
 
-                    <button type="button" onclick="triggerSearch('Section 84 Evidence Act 2011')" class="px-3.5 py-1.5 rounded-full bg-white dark:bg-[#181b22] hover:bg-[#f3f4f6] dark:hover:bg-[#222630] border border-[#e5e7eb] dark:border-[#262a34] text-ink-700 dark:text-gray-100 text-xs font-medium transition shadow-2xs hover:border-spruce-600 dark:hover:border-spruce-400 cursor-pointer">
+                    <button type="button" data-query="Section 84 Evidence Act 2011" class="px-3.5 py-1.5 rounded-full bg-white dark:bg-[#181b22] hover:bg-[#f3f4f6] dark:hover:bg-[#222630] border border-[#e5e7eb] dark:border-[#262a34] text-ink-700 dark:text-gray-100 text-xs font-medium transition shadow-2xs hover:border-spruce-600 dark:hover:border-spruce-400 cursor-pointer">
                         Section 84 Evidence Act
                     </button>
 
-                    <button type="button" onclick="triggerSearch('Section 13 Nigeria Startup Act labeling incentives')" class="hidden sm:inline-flex px-3.5 py-1.5 rounded-full bg-white dark:bg-[#181b22] hover:bg-[#f3f4f6] dark:hover:bg-[#222630] border border-[#e5e7eb] dark:border-[#262a34] text-ink-700 dark:text-gray-100 text-xs font-medium transition shadow-2xs hover:border-spruce-600 dark:hover:border-spruce-400 cursor-pointer">
+                    <button type="button" data-query="Section 13 Nigeria Startup Act labeling incentives" class="hidden sm:inline-flex px-3.5 py-1.5 rounded-full bg-white dark:bg-[#181b22] hover:bg-[#f3f4f6] dark:hover:bg-[#222630] border border-[#e5e7eb] dark:border-[#262a34] text-ink-700 dark:text-gray-100 text-xs font-medium transition shadow-2xs hover:border-spruce-600 dark:hover:border-spruce-400 cursor-pointer">
                         Startup tax incentives
                     </button>
                 </div>
 
                 <!-- Discrete Alternative Browse Link (Fully linked single text without arrow) -->
                 <div class="pt-2 sm:pt-3 text-center">
-                    <button type="button" id="homeBrowseLibraryBtn" onclick="showLibraryView()" class="text-xs font-semibold text-spruce-700 dark:text-spruce-400 hover:text-spruce-900 dark:hover:text-spruce-200 underline underline-offset-4 decoration-spruce-600 dark:decoration-spruce-400 hover:decoration-spruce-800 dark:hover:decoration-spruce-200 leading-relaxed transition cursor-pointer">
+                    <button type="button" id="homeBrowseLibraryBtn" data-action="showLibraryView" class="text-xs font-semibold text-spruce-700 dark:text-spruce-400 hover:text-spruce-900 dark:hover:text-spruce-200 underline underline-offset-4 decoration-spruce-600 dark:decoration-spruce-400 hover:decoration-spruce-800 dark:hover:decoration-spruce-200 leading-relaxed transition cursor-pointer">
                         Or browse the complete Statutory Library (134 Acts, 10,179 Sections)
                     </button>
                 </div>
@@ -312,7 +314,7 @@
                     <i class="ph ph-magnifying-glass text-ink-400 dark:text-gray-400 text-sm ml-1.5 shrink-0"></i>
                     <input 
                         type="text" 
-                        id="threadInput" 
+                        id="threadInput" aria-label="Search Nigerian statutes" maxlength="2000"
                         placeholder="Search legal scenario, keyword, or section citation..." 
                         class="w-full bg-transparent border-0 text-xs sm:text-sm text-ink-900 dark:text-white placeholder-ink-400 dark:placeholder-gray-400 focus:ring-0 focus:outline-none px-1 font-sans"
                         autocomplete="off"
@@ -320,7 +322,7 @@
                     <button 
                         type="button" 
                         id="threadClearBtn" 
-                        onclick="clearThreadInput()" 
+                        data-action="clearThreadInput"
                         class="hidden text-ink-400 hover:text-ink-600 dark:hover:text-gray-200 p-1 rounded-md transition cursor-pointer shrink-0" 
                         title="Clear query"
                     >
@@ -349,7 +351,7 @@
                         </div>
                         <span id="resultCountBadge" class="text-[11px] font-mono text-ink-400 dark:text-gray-400"></span>
                     </div>
-                    <div id="answerBody" class="text-sm sm:text-base leading-relaxed text-ink-900 dark:text-gray-100 font-editorial paper-card rounded-xl p-5 sm:p-6 shadow-2xs"></div>
+                    <div id="answerBody" aria-live="polite" class="text-sm sm:text-base leading-relaxed text-ink-900 dark:text-gray-100 font-editorial paper-card rounded-xl p-5 sm:p-6 shadow-2xs"></div>
                 </div>
 
                 <!-- Applicable Provisions (Clean Ranked List) -->
@@ -371,7 +373,7 @@
                             Try rephrasing with broader legal terms or browse by act in the Statutory Library.
                         </p>
                         <div class="pt-2">
-                            <button onclick="showLibraryView()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-spruce-600 hover:bg-spruce-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+                            <button data-action="showLibraryView" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-spruce-600 hover:bg-spruce-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
                                 <i class="ph ph-books text-sm"></i>
                                 <span>Browse Statutory Library</span>
                             </button>
@@ -404,25 +406,24 @@
                         <i class="ph ph-magnifying-glass text-ink-400 dark:text-gray-400 ml-1"></i>
                         <input 
                             type="text" 
-                            id="libraryFilterInput" 
+                            id="libraryFilterInput" aria-label="Filter statutes"
                             placeholder="Filter across 134 Federal Statutes (e.g. CAMA, Evidence, Labour, BOFIA, Tax)..." 
-                            oninput="filterStatutesCorpus(this.value)"
                             class="w-full bg-transparent border-0 text-xs text-ink-900 dark:text-white placeholder-ink-400 dark:placeholder-gray-400 focus:ring-0 focus:outline-none"
                         />
                     </div>
 
                     <!-- Category Filter Pills -->
                     <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px] font-medium select-none" id="categoryPillContainer">
-                        <button onclick="setCategoryFilter('all', this)" class="cat-pill px-2.5 py-1 rounded-md bg-spruce-600 text-white font-semibold shrink-0 transition cursor-pointer">All (134)</button>
-                        <button onclick="setCategoryFilter('commercial', this)" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Corporate & CAMA</button>
-                        <button onclick="setCategoryFilter('finance', this)" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Banking & Securities</button>
-                        <button onclick="setCategoryFilter('labor', this)" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Labour & Employment</button>
-                        <button onclick="setCategoryFilter('criminal', this)" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Police & Criminal Law</button>
-                        <button onclick="setCategoryFilter('family', this)" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Family & Marriage</button>
-                        <button onclick="setCategoryFilter('tax', this)" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Taxation & Revenue</button>
-                        <button onclick="setCategoryFilter('maritime', this)" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Maritime & Ports</button>
-                        <button onclick="setCategoryFilter('courts', this)" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Judicature & Procedure</button>
-                        <button onclick="setCategoryFilter('regional', this)" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Regional Commissions</button>
+                        <button data-category="all" class="cat-pill px-2.5 py-1 rounded-md bg-spruce-600 text-white font-semibold shrink-0 transition cursor-pointer">All (134)</button>
+                        <button data-category="commercial" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Corporate & CAMA</button>
+                        <button data-category="finance" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Banking & Securities</button>
+                        <button data-category="labor" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Labour & Employment</button>
+                        <button data-category="criminal" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Police & Criminal Law</button>
+                        <button data-category="family" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Family & Marriage</button>
+                        <button data-category="tax" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Taxation & Revenue</button>
+                        <button data-category="maritime" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Maritime & Ports</button>
+                        <button data-category="courts" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Judicature & Procedure</button>
+                        <button data-category="regional" class="cat-pill px-2.5 py-1 rounded-md bg-white dark:bg-[#181b22] text-ink-700 dark:text-gray-300 border border-[#e5e7eb] dark:border-[#262a34] hover:border-spruce-600 shrink-0 transition cursor-pointer">Regional Commissions</button>
                     </div>
                 </div>
 
@@ -434,7 +435,7 @@
             <div id="libraryActView" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5 overflow-y-auto">
                 <!-- Clean Back Navigation -->
                 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 sm:gap-3">
-                    <button onclick="backToLibraryCatalog()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-spruce-700 dark:text-spruce-400 hover:text-spruce-900 dark:hover:text-white transition cursor-pointer py-1 px-2.5 rounded-md hover:bg-[#f3f4f6] dark:hover:bg-[#222630]">
+                    <button data-action="backToLibraryCatalog" class="inline-flex items-center gap-1.5 text-xs font-semibold text-spruce-700 dark:text-spruce-400 hover:text-spruce-900 dark:hover:text-white transition cursor-pointer py-1 px-2.5 rounded-md hover:bg-[#f3f4f6] dark:hover:bg-[#222630]">
                         <i class="ph ph-arrow-left text-xs"></i>
                         <span>All 134 Federal Statutes</span>
                     </button>
@@ -457,9 +458,8 @@
                     <i class="ph ph-magnifying-glass text-ink-400 dark:text-gray-400 ml-1"></i>
                     <input 
                         type="text" 
-                        id="actSectionFilterInput" 
+                        id="actSectionFilterInput" aria-label="Filter sections"
                         placeholder="Filter sections in this Act (e.g. 14, jurisdiction, appeal, quorum)..." 
-                        oninput="filterSectionsInActView(this.value)"
                         class="w-full bg-transparent border-0 text-xs text-ink-900 dark:text-white placeholder-ink-400 dark:placeholder-gray-400 focus:ring-0 focus:outline-none"
                     />
                 </div>
@@ -472,7 +472,7 @@
     </main>
 
     <!-- Modal Drawer (Full Section Viewer with Prev / Next Navigation) -->
-    <div id="modalBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-end">
+    <div id="modalBackdrop" role="dialog" aria-modal="true" aria-label="Statutory section" tabindex="-1" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-end">
         <div class="bg-[#fafafa] dark:bg-[#13161c] border-l border-[#e5e7eb] dark:border-[#262a34] w-full max-w-2xl h-full flex flex-col shadow-2xl transition-colors">
             
             <!-- Modal Header (Clean Reading View without Redundant Buttons) -->
@@ -482,21 +482,21 @@
                     <h2 id="modalTitle" class="text-base sm:text-lg font-editorial font-bold text-ink-900 dark:text-white leading-snug break-words"></h2>
                     <div id="modalPart" class="text-xs text-ink-500 dark:text-gray-300 font-mono mt-0.5 break-words"></div>
                 </div>
-                <button onclick="closeModal()" class="text-ink-400 dark:text-gray-400 hover:text-ink-900 dark:hover:text-white p-1.5 rounded-md hover:bg-[#f3f4f6] dark:hover:bg-[#222630] transition shrink-0 cursor-pointer">
+                <button data-action="closeModal" aria-label="Close dialog" class="text-ink-400 dark:text-gray-400 hover:text-ink-900 dark:hover:text-white p-1.5 rounded-md hover:bg-[#f3f4f6] dark:hover:bg-[#222630] transition shrink-0 cursor-pointer">
                     <i class="ph ph-x text-lg"></i>
                 </button>
             </div>
 
             <!-- Navigation Bar for Adjacent Sections -->
             <div class="px-3 sm:px-5 py-2 sm:py-2.5 bg-[#f3f4f6]/60 dark:bg-[#181b22]/60 border-b border-[#e5e7eb] dark:border-[#262a34] flex items-center justify-between text-xs shrink-0 font-medium gap-2">
-                <button id="modalPrevBtn" onclick="navigateAdjacentSection(-1)" class="px-3 py-1.5 rounded-lg bg-white dark:bg-[#222630] border border-[#e5e7eb] dark:border-[#262a34] text-ink-700 dark:text-gray-200 hover:border-spruce-600 shadow-2xs transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer shrink-0 text-xs font-medium flex items-center gap-1">
+                <button id="modalPrevBtn" data-direction="-1" class="px-3 py-1.5 rounded-lg bg-white dark:bg-[#222630] border border-[#e5e7eb] dark:border-[#262a34] text-ink-700 dark:text-gray-200 hover:border-spruce-600 shadow-2xs transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer shrink-0 text-xs font-medium flex items-center gap-1">
                     <i class="ph ph-caret-left text-xs"></i>
                     <span>Previous</span>
                 </button>
                 <div class="flex items-center justify-center px-2 py-1 rounded-md bg-white/60 dark:bg-[#181b22]/60 border border-[#e5e7eb]/60 dark:border-[#262a34] text-[11px] font-mono text-ink-600 dark:text-gray-300 font-semibold text-center min-w-0 truncate">
                     <span id="modalSectionCounter" class="truncate"></span>
                 </div>
-                <button id="modalNextBtn" onclick="navigateAdjacentSection(1)" class="px-3 py-1.5 rounded-lg bg-white dark:bg-[#222630] border border-[#e5e7eb] dark:border-[#262a34] text-ink-700 dark:text-gray-200 hover:border-spruce-600 shadow-2xs transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer shrink-0 text-xs font-medium flex items-center gap-1">
+                <button id="modalNextBtn" data-direction="1" class="px-3 py-1.5 rounded-lg bg-white dark:bg-[#222630] border border-[#e5e7eb] dark:border-[#262a34] text-ink-700 dark:text-gray-200 hover:border-spruce-600 shadow-2xs transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer shrink-0 text-xs font-medium flex items-center gap-1">
                     <span>Next</span>
                     <i class="ph ph-caret-right text-xs"></i>
                 </button>
@@ -512,11 +512,11 @@
             <div class="p-3.5 sm:p-4 border-t border-[#e5e7eb] dark:border-[#262a34] bg-white dark:bg-[#181b22] flex flex-col-reverse sm:flex-row justify-between items-center gap-2.5 sm:gap-4 shrink-0">
                 <span class="text-[11px] sm:text-xs font-mono text-ink-500 dark:text-gray-400 text-center sm:text-left">Laws of the Federation of Nigeria</span>
                 <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <button onclick="copyModalCitation(this)" id="modalCopyCitationBtn" class="flex-1 sm:flex-initial bg-[#f3f4f6] hover:bg-[#e5e7eb] dark:bg-[#222630] dark:hover:bg-[#262a34] text-ink-900 dark:text-gray-200 text-xs px-3.5 py-2 rounded-md font-semibold transition border border-[#e5e7eb] dark:border-[#262a34] cursor-pointer shadow-2xs flex items-center justify-center gap-1.5" title="Copy court-ready citation">
+                    <button data-action="copyModalCitation" id="modalCopyCitationBtn" class="flex-1 sm:flex-initial bg-[#f3f4f6] hover:bg-[#e5e7eb] dark:bg-[#222630] dark:hover:bg-[#262a34] text-ink-900 dark:text-gray-200 text-xs px-3.5 py-2 rounded-md font-semibold transition border border-[#e5e7eb] dark:border-[#262a34] cursor-pointer shadow-2xs flex items-center justify-center gap-1.5" title="Copy court-ready citation">
                         <i class="ph ph-copy text-xs"></i>
                         <span>Copy Citation</span>
                     </button>
-                    <button onclick="copyModalText()" id="copyBtn" class="flex-1 sm:flex-initial bg-spruce-600 hover:bg-spruce-700 text-white text-xs px-3.5 py-2 rounded-md font-semibold transition cursor-pointer shadow-2xs flex items-center justify-center gap-1.5" title="Copy verbatim statutory section text">
+                    <button data-action="copyModalText" id="copyBtn" class="flex-1 sm:flex-initial bg-spruce-600 hover:bg-spruce-700 text-white text-xs px-3.5 py-2 rounded-md font-semibold transition cursor-pointer shadow-2xs flex items-center justify-center gap-1.5" title="Copy verbatim statutory section text">
                         <i class="ph ph-file-text text-xs"></i>
                         <span>Copy Full Section</span>
                     </button>
@@ -526,7 +526,7 @@
     </div>
 
     <!-- Report a Bug Modal Dialog -->
-    <div id="feedbackModalBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4" onclick="if(event.target === this) closeFeedbackModal()">
+    <div id="feedbackModalBackdrop" role="dialog" aria-modal="true" aria-label="Submit feedback" tabindex="-1" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-[#fafafa] dark:bg-[#13161c] border border-[#e5e7eb] dark:border-[#262a34] w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] transition-colors">
             
             <!-- Header -->
@@ -539,16 +539,16 @@
                     <h2 class="text-xl font-editorial font-bold text-ink-900 dark:text-white">Report a Bug</h2>
                     <p class="text-xs text-ink-500 dark:text-gray-400">Found an issue, OCR typo, or have a suggestion? We'll review it immediately.</p>
                 </div>
-                <button type="button" onclick="closeFeedbackModal()" class="text-ink-400 dark:text-gray-400 hover:text-ink-900 dark:hover:text-white p-1.5 rounded-md hover:bg-[#f3f4f6] dark:hover:bg-[#222630] transition cursor-pointer">
+                <button type="button" data-action="closeFeedbackModal" aria-label="Close dialog" class="text-ink-400 dark:text-gray-400 hover:text-ink-900 dark:hover:text-white p-1.5 rounded-md hover:bg-[#f3f4f6] dark:hover:bg-[#222630] transition cursor-pointer">
                     <i class="ph ph-x text-lg"></i>
                 </button>
             </div>
 
             <!-- Form Body -->
-            <form id="feedbackForm" onsubmit="handleFeedbackSubmit(event)" class="p-5 overflow-y-auto space-y-4 text-xs font-sans">
+            <form id="feedbackForm" class="p-5 overflow-y-auto space-y-4 text-xs font-sans">
                 
                 <!-- Status Banner (Hidden by default) -->
-                <div id="feedbackStatusBanner" class="hidden p-3 rounded-lg text-xs flex items-start gap-2"></div>
+                <div id="feedbackStatusBanner" role="status" aria-atomic="true" class="hidden p-3 rounded-lg text-xs flex items-start gap-2"></div>
 
                 <!-- Category Selector -->
                 <div>
@@ -569,24 +569,24 @@
                 <!-- Email & Name Row -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-ink-700 dark:text-gray-300 font-semibold mb-1 text-[11px] uppercase tracking-wide font-mono">
+                        <label for="feedbackEmail" class="block text-ink-700 dark:text-gray-300 font-semibold mb-1 text-[11px] uppercase tracking-wide font-mono">
                             Your Email <span class="text-rose-500">*</span>
                         </label>
                         <input 
                             type="email" 
-                            id="feedbackEmail" 
+                            id="feedbackEmail" maxlength="254"
                             required 
                             placeholder="you@example.com" 
                             class="w-full bg-white dark:bg-[#181b22] border border-[#e5e7eb] dark:border-[#262a34] rounded-lg px-3 py-2 text-ink-900 dark:text-white placeholder-ink-400 dark:placeholder-gray-500 focus:border-spruce-600 dark:focus:border-spruce-400 focus:outline-none transition text-xs"
                         />
                     </div>
                     <div>
-                        <label class="block text-ink-700 dark:text-gray-300 font-semibold mb-1 text-[11px] uppercase tracking-wide font-mono">
+                        <label for="feedbackName" class="block text-ink-700 dark:text-gray-300 font-semibold mb-1 text-[11px] uppercase tracking-wide font-mono">
                             Your Name (Optional)
                         </label>
                         <input 
                             type="text" 
-                            id="feedbackName" 
+                            id="feedbackName" maxlength="120"
                             placeholder="e.g. Barrister Tunde" 
                             class="w-full bg-white dark:bg-[#181b22] border border-[#e5e7eb] dark:border-[#262a34] rounded-lg px-3 py-2 text-ink-900 dark:text-white placeholder-ink-400 dark:placeholder-gray-500 focus:border-spruce-600 dark:focus:border-spruce-400 focus:outline-none transition text-xs"
                         />
@@ -595,12 +595,12 @@
 
                 <!-- Statute / Section Reference -->
                 <div>
-                    <label class="block text-ink-700 dark:text-gray-300 font-semibold mb-1 text-[11px] uppercase tracking-wide font-mono">
+                    <label for="feedbackStatuteRef" class="block text-ink-700 dark:text-gray-300 font-semibold mb-1 text-[11px] uppercase tracking-wide font-mono">
                         Statute or Citation Reference (Optional)
                     </label>
                     <input 
                         type="text" 
-                        id="feedbackStatuteRef" 
+                        id="feedbackStatuteRef" maxlength="300"
                         placeholder="e.g. Labour Act Sec 56 or CFRN Sec 84" 
                         class="w-full bg-white dark:bg-[#181b22] border border-[#e5e7eb] dark:border-[#262a34] rounded-lg px-3 py-2 text-ink-900 dark:text-white placeholder-ink-400 dark:placeholder-gray-500 focus:border-spruce-600 dark:focus:border-spruce-400 focus:outline-none transition text-xs"
                     />
@@ -611,11 +611,11 @@
 
                 <!-- Description / Message -->
                 <div>
-                    <label class="block text-ink-700 dark:text-gray-300 font-semibold mb-1 text-[11px] uppercase tracking-wide font-mono">
+                    <label for="feedbackMessage" class="block text-ink-700 dark:text-gray-300 font-semibold mb-1 text-[11px] uppercase tracking-wide font-mono">
                         Details / Message <span class="text-rose-500">*</span>
                     </label>
                     <textarea 
-                        id="feedbackMessage" 
+                        id="feedbackMessage" maxlength="10000"
                         rows="4" 
                         required 
                         placeholder="Please describe the bug, the query you performed, or what needs fixing..." 
@@ -625,7 +625,7 @@
 
                 <!-- Action Footer -->
                 <div class="pt-2 flex items-center justify-end gap-2 border-t border-[#e5e7eb] dark:border-[#262a34]">
-                    <button type="button" onclick="closeFeedbackModal()" class="px-3.5 py-1.5 text-xs text-ink-600 dark:text-gray-400 hover:text-ink-900 dark:hover:text-white transition font-medium cursor-pointer">
+                    <button type="button" data-action="closeFeedbackModal" class="px-3.5 py-1.5 text-xs text-ink-600 dark:text-gray-400 hover:text-ink-900 dark:hover:text-white transition font-medium cursor-pointer">
                         Cancel
                     </button>
                     <button type="submit" id="feedbackSubmitBtn" class="bg-spruce-600 hover:bg-spruce-700 text-white font-semibold px-4 py-2 rounded-lg text-xs transition shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
@@ -638,7 +638,7 @@
     </div>
 
     <!-- Modal Drawer (Disclaimer & Terms of Use) -->
-    <div id="disclaimerModalBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-end">
+    <div id="disclaimerModalBackdrop" role="dialog" aria-modal="true" aria-label="Legal disclaimer" tabindex="-1" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-end">
         <div class="bg-[#fafafa] dark:bg-[#13161c] border-l border-[#e5e7eb] dark:border-[#262a34] w-full max-w-2xl h-full flex flex-col shadow-2xl transition-colors">
             <div class="p-5 border-b border-[#e5e7eb] dark:border-[#262a34] bg-white dark:bg-[#181b22] flex items-start justify-between gap-4 shrink-0">
                 <div>
@@ -649,7 +649,7 @@
                     <h2 class="text-xl font-editorial font-bold text-ink-900 dark:text-white">Legal Disclaimer & Terms of Use</h2>
                     <div class="text-xs text-ink-500 dark:text-gray-300 mt-0.5">Applicable across the Federal Republic of Nigeria</div>
                 </div>
-                <button onclick="closeDisclaimerModal()" class="text-ink-400 dark:text-gray-400 hover:text-ink-900 dark:hover:text-white p-1.5 rounded-md hover:bg-[#f3f4f6] dark:hover:bg-[#222630] transition">
+                <button data-action="closeDisclaimerModal" aria-label="Close dialog" class="text-ink-400 dark:text-gray-400 hover:text-ink-900 dark:hover:text-white p-1.5 rounded-md hover:bg-[#f3f4f6] dark:hover:bg-[#222630] transition">
                     <i class="ph ph-x text-lg"></i>
                 </button>
             </div>
@@ -713,7 +713,7 @@
             
             <div class="p-4 border-t border-[#e5e7eb] dark:border-[#262a34] bg-white dark:bg-[#181b22] flex justify-between items-center shrink-0">
                 <span class="text-xs text-ink-500 dark:text-gray-300 font-mono">Federal Republic of Nigeria</span>
-                <button onclick="closeDisclaimerModal()" class="bg-spruce-600 hover:bg-spruce-700 text-white text-xs px-5 py-2 rounded-md font-semibold transition shadow-xs">
+                <button data-action="closeDisclaimerModal" class="bg-spruce-600 hover:bg-spruce-700 text-white text-xs px-5 py-2 rounded-md font-semibold transition shadow-xs">
                     I Understand & Close
                 </button>
             </div>
@@ -721,7 +721,7 @@
     </div>
 
     <!-- Onboarding First-Time Agreement Modal (Requires Consent on First Visit) -->
-    <div id="onboardingModalBackdrop" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="onboardingModalBackdrop" role="dialog" aria-modal="true" aria-label="Terms of use" tabindex="-1" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-[#fafafa] dark:bg-[#13161c] border border-[#e5e7eb] dark:border-[#262a34] w-full max-w-lg rounded-2xl p-6 sm:p-8 space-y-5 shadow-2xl">
             
             <!-- Crest / Emblem Header -->
@@ -750,7 +750,7 @@
 
             <!-- Agreement Action -->
             <div class="space-y-3 pt-2">
-                <button onclick="acceptOnboardingTerms()" class="w-full bg-spruce-600 hover:bg-spruce-700 active:bg-spruce-800 text-white font-semibold py-3 rounded-lg text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-md">
+                <button data-action="acceptOnboardingTerms" class="w-full bg-spruce-600 hover:bg-spruce-700 active:bg-spruce-800 text-white font-semibold py-3 rounded-lg text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-md">
                     <i class="ph ph-check-circle text-base"></i>
                     <span>I Accept the Terms & Agree to Proceed</span>
                 </button>
@@ -806,7 +806,8 @@
         function getSearchHistory() {
             try { 
                 const stored = localStorage.getItem(HISTORY_KEY);
-                if (stored) return JSON.parse(stored);
+                const items = JSON.parse(stored);
+                if (Array.isArray(items)) return items.filter(item => typeof item === 'string').slice(0, 20);
                 return [];
             } catch { 
                 return []; 
@@ -850,12 +851,12 @@
                 return;
             }
             container.innerHTML = list.map((item, idx) => `
-                <div onclick="triggerSearch('${item.replace(/'/g, "\\'")}')" class="group flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-md text-ink-700 dark:text-gray-300 hover:text-ink-900 dark:hover:text-white hover:bg-white dark:hover:bg-[#181b22] cursor-pointer transition border border-transparent hover:border-[#e5e7eb] dark:hover:border-[#262a34]">
-                    <div class="flex items-center gap-2 truncate">
+                <div class="group flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-md text-ink-700 dark:text-gray-300 hover:text-ink-900 dark:hover:text-white hover:bg-white dark:hover:bg-[#181b22] cursor-pointer transition border border-transparent hover:border-[#e5e7eb] dark:hover:border-[#262a34]">
+                    <button type="button" data-history="${idx}" class="flex flex-1 items-center gap-2 truncate">
                         <i class="ph ph-clock-counter-clockwise text-xs shrink-0 text-ink-400 group-hover:text-spruce-600 dark:group-hover:text-spruce-300"></i>
                         <span class="truncate text-[11px]">${escapeHtml(item)}</span>
-                    </div>
-                    <button onclick="deleteHistoryItem(${idx}, event)" title="Delete" class="opacity-0 group-hover:opacity-100 text-ink-400 dark:text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 p-0.5 rounded transition shrink-0">
+                    </button>
+                    <button type="button" data-delete="${idx}" aria-label="Delete search ${idx + 1}" title="Delete" class="md:opacity-0 group-hover:opacity-100 focus:opacity-100 text-ink-400 dark:text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 p-0.5 rounded transition shrink-0">
                         <i class="ph ph-trash text-xs"></i>
                     </button>
                 </div>
@@ -971,11 +972,11 @@
                 return;
             }
             masterList.innerHTML = statutes.map((s) => `
-                <div onclick="openActDedicatedView('${s.statute.replace(/'/g, "\\'")}', null)" 
+                <div role="button" tabindex="0" data-statute="${escapeHtml(s.statute)}"
                      class="paper-card rounded-xl p-4 cursor-pointer transition flex items-center justify-between gap-3 sm:gap-4 hover:border-spruce-600 dark:hover:border-spruce-500 group select-none">
                     <div class="min-w-0 flex-1">
                         <h3 class="text-sm sm:text-base font-semibold text-ink-900 dark:text-white break-words font-editorial group-hover:text-spruce-700 dark:group-hover:text-spruce-300 transition-colors">${escapeHtml(s.statute)}</h3>
-                        <span class="text-xs text-ink-500 dark:text-gray-400 font-mono mt-0.5 block">${s.total_sections} Indexed Sections</span>
+                        <span class="text-xs text-ink-500 dark:text-gray-400 font-mono mt-0.5 block">${escapeHtml(s.total_sections)} Indexed Sections</span>
                     </div>
                     <div class="flex items-center gap-1.5 text-xs text-spruce-700 dark:text-spruce-400 font-semibold group-hover:translate-x-1 transition-transform shrink-0">
                         <span class="hidden sm:inline">Explore Act</span>
@@ -1038,11 +1039,12 @@
                 return;
             }
 
-            container.innerHTML = sections.map((s, idx) => {
+            const indices = new Map(currentDetailSections.map((section, i) => [section, i]));
+            container.innerHTML = sections.map(s => {
                 const secSanitized = String(s.section_number).replace(/[^a-zA-Z0-9_-]/g, '_');
                 return `
                 <div id="act_sec_${secSanitized}" 
-                     onclick="openSectionFromActView(${idx})" 
+                     role="button" tabindex="0" data-section="${indices.get(s)}"
                      class="p-3.5 hover:bg-[#f3f4f6]/60 dark:hover:bg-[#222630] transition cursor-pointer flex items-center justify-between gap-3 group">
                     <div class="flex flex-col gap-0.5 min-w-0 flex-1">
                         <span class="font-mono text-[11px] font-bold text-spruce-700 dark:text-spruce-400 tracking-wide uppercase">Section ${escapeHtml(s.section_number)}</span>
@@ -1221,7 +1223,7 @@
             const banner = document.getElementById('feedbackStatusBanner');
             if (banner) {
                 banner.className = 'hidden';
-                banner.innerHTML = '';
+                banner.replaceChildren();
             }
             
             if (category) {
@@ -1240,15 +1242,22 @@
             }
             
             backdrop.classList.remove('hidden');
-            setTimeout(() => {
-                const emailInput = document.getElementById('feedbackEmail');
-                if (emailInput && !emailInput.value) emailInput.focus();
-            }, 100);
         }
 
         function closeFeedbackModal() {
             const backdrop = document.getElementById('feedbackModalBackdrop');
             if (backdrop) backdrop.classList.add('hidden');
+        }
+
+        function renderFeedbackNotice(banner, ok, message) {
+            const icon = document.createElement('i');
+            icon.className = ok ? 'ph ph-check-circle text-base shrink-0' : 'ph ph-warning-circle text-base shrink-0';
+            icon.setAttribute('aria-hidden', 'true');
+            const body = document.createElement('div');
+            const heading = document.createElement('strong');
+            heading.textContent = ok ? 'Report Submitted!' : 'Submission Notice:';
+            body.append(heading, document.createElement('br'), String(message));
+            banner.replaceChildren(icon, body);
         }
 
         async function handleFeedbackSubmit(event) {
@@ -1288,7 +1297,7 @@
                 
                 if (resp.ok && data.success) {
                     banner.className = 'p-3 rounded-lg text-xs flex items-start gap-2 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200';
-                    banner.innerHTML = `<i class="ph ph-check-circle text-base text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5"></i><div><strong>Report Submitted!</strong><br>${data.message || 'Thank you for helping us improve JurisNG.'}</div>`;
+                    renderFeedbackNotice(banner, true, data.message || 'Thank you for helping us improve JurisNG.');
                     banner.classList.remove('hidden');
                     
                     document.getElementById('feedbackMessage').value = '';
@@ -1298,12 +1307,12 @@
                     }, 2200);
                 } else {
                     banner.className = 'p-3 rounded-lg text-xs flex items-start gap-2 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200';
-                    banner.innerHTML = `<i class="ph ph-warning-circle text-base text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"></i><div><strong>Submission Notice:</strong><br>${data.detail || data.message || 'An error occurred while submitting.'}</div>`;
+                    renderFeedbackNotice(banner, false, (typeof data.detail === 'string' && data.detail) || data.message || 'Please check the form and try again.');
                     banner.classList.remove('hidden');
                 }
             } catch (err) {
                 banner.className = 'p-3 rounded-lg text-xs flex items-start gap-2 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200';
-                banner.innerHTML = `<i class="ph ph-warning-circle text-base text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"></i><div>Network error: Could not reach the server. Please try again.</div>`;
+                renderFeedbackNotice(banner, false, 'Network error: Could not reach the server. Please try again.');
                 banner.classList.remove('hidden');
             } finally {
                 btn.disabled = false;
@@ -1313,6 +1322,7 @@
 
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                if (!document.querySelector('[role="dialog"]:not(.hidden)')) closeMobileSidebar();
                 closeModal();
                 closeDisclaimerModal();
                 closeFeedbackModal();
@@ -1372,10 +1382,10 @@
                 }
 
                 // If modal is still open displaying this statute, link adjacent navigation
-                if (currentActiveStatute === r.statute && sections && sections.length > 0) {
-                    currentStatuteSections = sections;
+                if (currentActiveStatute === r.statute && currentActiveSecNum === r.section_number && sections && sections.length > 0) {
                     const matchIdx = sections.findIndex(s => String(s.section_number).trim() === String(r.section_number).trim());
                     if (matchIdx !== -1) {
+                        currentStatuteSections = sections;
                         currentSectionIdx = matchIdx;
                         if (prevBtn) prevBtn.disabled = matchIdx <= 0;
                         if (nextBtn) nextBtn.disabled = matchIdx >= sections.length - 1;
@@ -1466,8 +1476,10 @@
             if (!rawText) return '';
             
             // Match complete citations: "Section X of the Y Act, 2020", "Section X of ACJA 2015", or standalone "Section X"
-            const citationRegex = /\b(Sections?\s+(\d+[a-zA-Z]*(?:\([0-9a-zA-Z]+\))*)(?:\s+(?:of|under)\s+(?:the\s+)?((?:(?!Section|(?:\.\s+[A-Z]))[A-Za-z0-9\x27\u2019&/(),\s.–-])*?\b(?:Act|Code(?:\s+Act)?|Constitution|Regulations?|Rules?|Order|ACJA|BOFIA|EFCC|CRA|NDLEA|NAFDAC)\b(?:\s*\([^)]+\))?(?:,?\s*(?:Cap\s+[A-Z0-9]+,?\s*)?(?:LFN\s*)?\d{4})?))?)\b/gi;
+            const citationRegex = /\b(Sections?\s+(\d+[a-zA-Z]*(?:\([0-9a-zA-Z]+\))*)(?:\s+(?:of|under)\s+(?:the\s+)?((?:(?!Section|(?:\.\s+[A-Z]))[A-Za-z0-9\x27\u2019&/(),\s.–-])*?\b(?:Act|Code(?:\s+Act)?|Constitution|Regulations?|Rules?|Order|ACJA|BOFIA|EFCC|CRA|NDLEA|NAFDAC)\b(?:\s*\([^)]+\))?(?:,?\s*(?:Cap\s+[A-Z0-9]+,?\s*)?(?:LFN\s*)?\d{4})?))?)(?![a-z0-9])/gi;
 
+            const normalizeTitle = value => (value || '').toLowerCase().replace(/^the\s+/, '')
+                .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
             let lastIndex = 0;
             let parts = [];
             let match;
@@ -1478,25 +1490,22 @@
                 
                 const fullMatch = match[1];
                 const secNum = match[2];
-                const cleanFull = fullMatch.toLowerCase();
-                
-                let matchIdx = -1;
-                if (results && results.length > 0) {
-                    // Priority 1: Match both section number and statute keywords
-                    matchIdx = results.findIndex(r => {
-                        const sameSec = String(r.section_number).trim().toLowerCase() === String(secNum).trim().toLowerCase();
-                        if (!sameSec) return false;
-                        const statTokens = (r.statute || '').toLowerCase().split(/\s+/).filter(w => w.length > 3);
-                        return statTokens.some(tok => cleanFull.includes(tok));
-                    });
-                    // Priority 2: Fall back to section number match
-                    if (matchIdx === -1) {
-                        matchIdx = results.findIndex(r => String(r.section_number).trim().toLowerCase() === String(secNum).trim().toLowerCase());
-                    }
+                const title = normalizeTitle(match[3]);
+                const tail = rawText.slice(citationRegex.lastIndex);
+                const incomplete = /^\s+(?:of|under)\b/i.test(tail) || /^\s*\(/.test(tail);
+                const candidates = [];
+                (results || []).forEach((result, i) => {
+                    if (String(result.section_number).trim().toLowerCase() !== secNum.toLowerCase()) return;
+                    const actual = normalizeTitle(result.statute);
+                    if (!title || actual === title || actual.replace(/ \d{4}$/, '') === title) candidates.push(i);
+                });
+                if (incomplete || candidates.length !== 1) {
+                    parts.push(escapeHtml(fullMatch));
+                    lastIndex = citationRegex.lastIndex;
+                    continue;
                 }
-                if (matchIdx === -1) matchIdx = 0;
-                
-                parts.push(`<button type="button" onclick="openSearchResultModal(${matchIdx})" class="text-spruce-700 dark:text-spruce-300 font-semibold underline decoration-spruce-300 dark:decoration-spruce-700 underline-offset-4 decoration-1 hover:decoration-spruce-600 dark:hover:decoration-spruce-300 hover:text-spruce-900 dark:hover:text-white transition cursor-pointer inline bg-transparent p-0 border-0 align-baseline group" title="Read full statutory text in Drawer"><span>${escapeHtml(fullMatch)}</span><i class="ph ph-arrow-up-right text-[11px] ml-0.5 inline-block opacity-80 group-hover:opacity-100"></i></button>`);
+                const matchIdx = candidates[0];
+                parts.push(`<button type="button" data-result="${matchIdx}" class="text-spruce-700 dark:text-spruce-300 font-semibold underline decoration-spruce-300 dark:decoration-spruce-700 underline-offset-4 decoration-1 hover:decoration-spruce-600 dark:hover:decoration-spruce-300 hover:text-spruce-900 dark:hover:text-white transition cursor-pointer inline bg-transparent p-0 border-0 align-baseline group" title="Read full statutory text in Drawer"><span>${escapeHtml(fullMatch)}</span><i class="ph ph-arrow-up-right text-[11px] ml-0.5 inline-block opacity-80 group-hover:opacity-100"></i></button>`);
                 
                 lastIndex = citationRegex.lastIndex;
             }
@@ -1505,9 +1514,11 @@
             return `<div class="leading-relaxed text-ink-900 dark:text-gray-100">${parts.join('')}</div>`;
         }
 
+        let latestSearch = 0;
         async function triggerSearch(query) {
             if (!query || !query.trim()) return;
             const q = query.trim();
+            const searchId = ++latestSearch;
             closeMobileSidebar();
             saveSearchQuery(q);
             document.getElementById('homeHeroState').classList.add('hidden');
@@ -1549,6 +1560,13 @@
             try {
                 const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
                 const data = await res.json();
+                if (searchId !== latestSearch) return;
+                if (!res.ok) {
+                    document.getElementById('answerBody').textContent = res.status === 429
+                        ? 'Too many searches. Please wait a minute before trying again.'
+                        : 'Search failed. Check your query and try again.';
+                    return;
+                }
                 window.searchResultsStore = data.results || [];
                 
                 if (window.searchResultsStore.length === 0) {
@@ -1573,7 +1591,7 @@
                     const cleanStatute = (r.statute || '').split(',')[0].trim();
                     const displayStatute = /^the\b/i.test(cleanStatute) ? cleanStatute : `the ${cleanStatute}`;
                     return `
-                    <div onclick="openSearchResultModal(${idx})" class="paper-card rounded-xl px-4 py-3 sm:py-3.5 flex items-center justify-between gap-3 hover:border-spruce-600 dark:hover:border-spruce-500 transition cursor-pointer group select-none shadow-2xs hover:shadow-xs">
+                    <div role="button" tabindex="0" data-result="${idx}" class="paper-card rounded-xl px-4 py-3 sm:py-3.5 flex items-center justify-between gap-3 hover:border-spruce-600 dark:hover:border-spruce-500 transition cursor-pointer group select-none shadow-2xs hover:shadow-xs">
                         <div class="min-w-0 flex-1">
                             <h3 class="text-xs sm:text-sm font-bold text-ink-900 dark:text-white group-hover:text-spruce-700 dark:group-hover:text-spruce-300 transition break-words sm:truncate">
                                 Section ${escapeHtml(r.section_number)} of ${escapeHtml(displayStatute)}
@@ -1590,6 +1608,7 @@
                 `;
                 }).join('');
             } catch (err) {
+                if (searchId !== latestSearch) return;
                 document.getElementById('answerBody').innerHTML = `<p class="text-rose-600 text-xs font-mono">Error executing statutory search.</p>`;
             }
         }
@@ -1645,59 +1664,99 @@
             }
         }
 
-        async function triggerWatcherCheck(btn) {
-            if (!btn) btn = document.getElementById('watcherScanBtn');
-            const origHTML = btn ? btn.innerHTML : '';
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = `<i class="ph ph-arrows-clockwise animate-spin text-xs"></i>`;
-            }
-            
-            const textEl = document.getElementById('watcherStatusText');
-            const badgeEl = document.getElementById('watcherBadge');
-            if (textEl) textEl.textContent = "Scanning official gazette feeds...";
-            
-            try {
-                const res = await fetch('/api/watcher/check', { method: 'POST' });
-                const data = await res.json();
-                
-                const changes = (data.new_enactments_count || 0) + (data.amendments_count || 0);
-                if (changes > 0) {
-                    if (textEl) textEl.textContent = `⚡ ${changes} updates found & dispatched`;
-                    if (badgeEl) {
-                        badgeEl.className = "inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-brass-100 text-brass-800 dark:bg-amber-950/80 dark:text-amber-300 dark:border dark:border-amber-700";
-                        badgeEl.textContent = "Updates";
+        function bindControls() {
+            const get = id => document.getElementById(id);
+            const actions = {
+                acceptOnboardingTerms,
+                backToLibraryCatalog,
+                clearAllHistory,
+                clearThreadInput,
+                closeDisclaimerModal,
+                closeFeedbackModal,
+                closeMobileSidebar,
+                closeModal,
+                copyModalCitation,
+                copyModalText,
+                openDisclaimerModal,
+                openFeedbackModal,
+                showLibraryView,
+                showSearchHome,
+                toggleMobileSidebar,
+                toggleTheme
+            };
+            document.addEventListener('click', event => {
+                const el = event.target.closest('[data-action], [data-query], [data-category], [data-direction], [data-history], [data-delete], [data-statute], [data-section], [data-result]');
+                if (!el) return;
+                const d = el.dataset;
+                if (Object.hasOwn(actions, d.action)) {
+                    if (d.action === 'copyModalCitation') copyModalCitation(el);
+                    else actions[d.action]();
+                } else if (d.query) triggerSearch(d.query);
+                else if (d.category) setCategoryFilter(d.category, el);
+                else if (d.direction) navigateAdjacentSection(Number(d.direction));
+                else if (d.history) triggerSearch(getSearchHistory()[Number(d.history)]);
+                else if (d.delete) deleteHistoryItem(Number(d.delete), event);
+                else if (d.statute) openActDedicatedView(d.statute, null);
+                else if (d.section) openSectionFromActView(Number(d.section));
+                else if (d.result) openSearchResultModal(Number(d.result));
+            });
+            document.addEventListener('keydown', event => {
+                if (event.target.matches('[role="button"]') && ['Enter', ' '].includes(event.key)) {
+                    event.preventDefault();
+                    event.target.click();
+                }
+            });
+            get('heroForm').addEventListener('submit', event => {
+                event.preventDefault();
+                triggerSearch(get('heroInput').value);
+            });
+            get('threadSubmitBtn').addEventListener('click', () => triggerSearch(get('threadInput').value));
+            get('feedbackForm').addEventListener('submit', handleFeedbackSubmit);
+            get('feedbackModalBackdrop').addEventListener('click', event => {
+                if (event.target === event.currentTarget) closeFeedbackModal();
+            });
+            get('libraryFilterInput').addEventListener('input', event => filterStatutesCorpus(event.target.value));
+            get('actSectionFilterInput').addEventListener('input', event => filterSectionsInActView(event.target.value));
+
+            const mobile = matchMedia('(max-width: 767px)');
+            const sidebar = get('sidebar');
+            const menu = document.querySelector('[aria-controls="sidebar"]');
+            const dialogs = [...document.querySelectorAll('[role="dialog"]')];
+            let active = null;
+            const openers = new Map();
+            function syncFocus() {
+                const dialog = dialogs.find(el => !el.classList.contains('hidden'));
+                const drawer = mobile.matches && !sidebar.classList.contains('-translate-x-full');
+                const next = dialog || (drawer ? sidebar : null);
+                if (next && next !== active && !openers.has(next)) openers.set(next, document.activeElement);
+                menu.setAttribute('aria-expanded', String(drawer));
+                sidebar.inert = Boolean(dialog) || (mobile.matches && !drawer);
+                get('workspace').inert = Boolean(dialog || drawer);
+                if (next === active) return;
+                const previous = active;
+                active = next;
+                if (previous && !(previous === sidebar && drawer)) {
+                    const opener = openers.get(previous);
+                    openers.delete(previous);
+                    if (opener && opener.isConnected && (!next || next.contains(opener))) {
+                        opener.focus();
+                        if (document.activeElement === opener) return;
                     }
-                } else {
-                    if (textEl) textEl.textContent = `${data.total_indexed_statutes || 134} Statutes synchronized`;
-                    if (badgeEl) {
-                        badgeEl.className = "inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-spruce-100 text-spruce-800 dark:bg-spruce-900/80 dark:text-spruce-200 dark:border dark:border-spruce-700";
-                        badgeEl.textContent = "Up to Date";
-                    }
+                    if (!next && previous === sidebar) menu.focus();
                 }
-                
-                if (btn) {
-                    btn.innerHTML = `<i class="ph ph-check text-spruce-600 dark:text-spruce-300 text-xs"></i>`;
-                    setTimeout(() => {
-                        btn.innerHTML = origHTML;
-                        btn.disabled = false;
-                        loadWatcherStatus();
-                    }, 3000);
-                }
-                loadStatuteStats();
-            } catch (err) {
-                if (textEl) textEl.textContent = "Feed scan issue. Click to retry.";
-                if (btn) {
-                    btn.innerHTML = `<i class="ph ph-warning text-rose-600 text-xs"></i>`;
-                    setTimeout(() => {
-                        btn.innerHTML = origHTML;
-                        btn.disabled = false;
-                    }, 3000);
+                if (next) {
+                    const first = next === get('feedbackModalBackdrop') ? get('feedbackEmail') : next.querySelector('button:not([disabled])');
+                    (first || next).focus();
                 }
             }
+            const observer = new MutationObserver(syncFocus);
+            for (const panel of [...dialogs, sidebar]) observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
+            mobile.addEventListener('change', syncFocus);
+            syncFocus();
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            bindControls();
             initTheme();
             checkOnboardingConsent();
             renderHistoryUI();
@@ -1725,16 +1784,6 @@
                             }
                         });
                     }
-                }
-            });
-            ['heroSubmitBtn', 'threadSubmitBtn'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) {
-                    const inputId = id === 'heroSubmitBtn' ? 'heroInput' : 'threadInput';
-                    el.addEventListener('click', () => {
-                        const input = document.getElementById(inputId);
-                        if (input) triggerSearch(input.value);
-                    });
                 }
             });
         });

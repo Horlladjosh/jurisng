@@ -3,6 +3,10 @@ warnings.filterwarnings("ignore", category=UserWarning, module="urllib3")
 warnings.filterwarnings("ignore", message=".*LibreSSL.*")
 
 import os
+import secrets
+from html import escape
+from threading import Lock
+from urllib.parse import quote
 import json
 import sqlite3
 import re
@@ -13,7 +17,7 @@ from pathlib import Path
 from typing import Optional, Tuple
 from fastapi import FastAPI, Query, HTTPException, Request
 from fastapi.responses import HTMLResponse, FileResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
 # Load local environment configuration (.env)
@@ -184,7 +188,18 @@ JurisNG indexes 134 certified Federal Statutes and Official Gazettes (10,179 ver
 
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
+    request.state.nonce = secrets.token_urlsafe(24)
     response = await call_next(request)
+    # FastAPI's auto-generated interactive docs have their own inline bootstrap.
+    if request.url.path not in (app.docs_url, app.redoc_url, app.swagger_ui_oauth2_redirect_url):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; "
+            "form-action 'self'; script-src-attr 'none'; "
+            f"script-src 'nonce-{request.state.nonce}'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; "
+            "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; "
+            "connect-src 'self' https://cloudflareinsights.com; img-src 'self' data:"
+        )
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -1243,7 +1258,8 @@ def retrieve_candidate_pool(conn, plan: dict, raw_query: str) -> list:
     ]
 
 @app.get("/api/search")
-def api_search(q: str = Query(...)):
+def api_search(request: Request, q: str = Query(..., min_length=1, max_length=2000)):
+    enforce_limit(request, "search", 60, 60)
     if not DB_PATH.exists(): raise HTTPException(status_code=500, detail="Database not found")
     conn = sqlite3.connect(DB_PATH)
     norm_q = normalize_query(q)
@@ -1328,7 +1344,7 @@ def api_disclaimer():
     }
 
 @app.get("/terms", response_class=HTMLResponse)
-def terms_page():
+def terms_page(request: Request):
     terms_file = Path("TERMS_AND_DISCLAIMER.md")
     content = terms_file.read_text(encoding="utf-8") if terms_file.exists() else "Terms and conditions."
     # Render clean HTML version
@@ -1339,7 +1355,7 @@ def terms_page():
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>JurisNG | Terms of Use & Legal Disclaimer</title>
-        <script src="https://cdn.tailwindcss.com"></script>
+        <script nonce="{request.state.nonce}" src="https://cdn.tailwindcss.com"></script>
         <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
         <style>
             body {{ font-family: 'Plus Jakarta Sans', sans-serif; }}
@@ -1391,20 +1407,49 @@ def api_watcher_status():
     }
 
 @app.post("/api/watcher/check")
-def api_watcher_check():
+def api_watcher_check(request: Request):
+    expected = os.environ.get("JURISNG_WATCHER_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(503, "Manual watcher checks are disabled.")
+    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not secrets.compare_digest(token.encode(), expected.encode()):
+        raise HTTPException(401, "Watcher authorization required.", headers={"WWW-Authenticate": "Bearer"})
+    enforce_limit(request, "watcher", 1, 300, shared=True)
     from engine.legislative_watcher import run_legislative_check
     report = run_legislative_check(notify=True)
     return report
 
 class FeedbackPayload(BaseModel):
-    email: str
-    message: str
-    category: Optional[str] = "Bug Report"
-    name: Optional[str] = ""
-    statute_reference: Optional[str] = ""
-    bot_check: Optional[str] = ""
+    email: str = Field(max_length=254)
+    message: str = Field(max_length=10000)
+    category: Optional[str] = Field("Bug Report", max_length=80)
+    name: Optional[str] = Field("", max_length=120)
+    statute_reference: Optional[str] = Field("", max_length=300)
+    bot_check: Optional[str] = Field("", max_length=256)
 
-FEEDBACK_RATE_LIMIT = {}
+
+# Per-process sliding windows. Proxy trust belongs to the ASGI server.
+_rate_lock = Lock()
+_rate_windows = {}
+
+
+def enforce_limit(request, scope, limit, seconds, *, shared=False):
+    client = "*" if shared else (request.client.host if request.client else "unknown")
+    with _rate_lock:
+        now = time.monotonic()
+        windows = _rate_windows.setdefault(scope, {})
+        recent = [t for t in windows.get(client, ()) if t > now - seconds]
+        if len(windows) >= 10000 and client not in windows:
+            for key in [k for k, times in windows.items() if times[-1] <= now - seconds]:
+                del windows[key]
+            if len(windows) >= 10000:
+                raise HTTPException(429, "Please try again later.", headers={"Retry-After": str(seconds)})
+        if len(recent) >= limit:
+            retry = int(recent[0] + seconds - now) + 1
+            raise HTTPException(429, "Too many requests. Please try again later.",
+                                headers={"Retry-After": str(retry)})
+        windows[client] = recent + [now]
+
 
 def init_feedback_table():
     try:
@@ -1474,12 +1519,13 @@ def send_resend_email(payload: FeedbackPayload) -> Tuple[bool, str]:
     sender_name = payload.name.strip() if payload.name else "Anonymous Researcher"
     subject = f"[JurisNG {payload.category}]{statute_part} Query from {sender_name}"
 
+    subject = " ".join(subject.split())
     statute_row = ""
     if payload.statute_reference:
         statute_row = f"""
         <tr>
             <td style="padding: 9px 0; color: #524d45; font-weight: 600; width: 140px; font-size: 13px;">Statute / Section:</td>
-            <td style="padding: 9px 0; color: #171513; font-weight: 700; font-size: 13px;">{payload.statute_reference}</td>
+            <td style="padding: 9px 0; color: #171513; font-weight: 700; font-size: 13px;">{escape(payload.statute_reference or "")}</td>
         </tr>
         """
 
@@ -1498,11 +1544,11 @@ def send_resend_email(payload: FeedbackPayload) -> Tuple[bool, str]:
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
                 <tr>
                     <td style="padding: 9px 0; color: #524d45; font-weight: 600; width: 140px; font-size: 13px;">Topic / Category:</td>
-                    <td style="padding: 9px 0; color: #1b4332; font-weight: 700; font-size: 13px;">{payload.category}</td>
+                    <td style="padding: 9px 0; color: #1b4332; font-weight: 700; font-size: 13px;">{escape(payload.category or "")}</td>
                 </tr>
                 <tr>
                     <td style="padding: 9px 0; color: #524d45; font-weight: 600; font-size: 13px;">Submitted By:</td>
-                    <td style="padding: 9px 0; color: #171513; font-size: 13px;"><strong>{sender_name}</strong> &lt;<a href="mailto:{payload.email}" style="color: #1b4332; text-decoration: underline;">{payload.email}</a>&gt;</td>
+                    <td style="padding: 9px 0; color: #171513; font-size: 13px;"><strong>{escape(sender_name or "")}</strong> &lt;<a href="mailto:{quote(payload.email, safe='@')}" style="color: #1b4332; text-decoration: underline;">{escape(payload.email or "")}</a>&gt;</td>
                 </tr>
                 {statute_row}
                 <tr>
@@ -1513,11 +1559,11 @@ def send_resend_email(payload: FeedbackPayload) -> Tuple[bool, str]:
 
             <div style="background-color: #f8f7f4; border: 1px solid #e4dfd5; border-radius: 8px; padding: 18px; margin-bottom: 22px;">
                 <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: #857d72; margin-bottom: 8px; font-family: monospace;">Message / Bug Details</div>
-                <div style="font-size: 14px; line-height: 1.6; color: #171513; white-space: pre-wrap;">{payload.message}</div>
+                <div style="font-size: 14px; line-height: 1.6; color: #171513; white-space: pre-wrap;">{escape(payload.message or "")}</div>
             </div>
 
             <div style="border-top: 1px solid #e4dfd5; padding-top: 16px; font-size: 12px; color: #857d72; line-height: 1.5;">
-                💡 <strong>Reply-To Configured:</strong> You can click <strong>Reply</strong> in your email client to respond directly to <code>{payload.email}</code>.
+                💡 <strong>Reply-To Configured:</strong> You can click <strong>Reply</strong> in your email client to respond directly to <code>{escape(payload.email or "")}</code>.
             </div>
         </div>
     </div>
@@ -1542,42 +1588,28 @@ def send_resend_email(payload: FeedbackPayload) -> Tuple[bool, str]:
         if resp.status_code in [200, 201]:
             data = resp.json()
             return True, data.get("id", "delivered")
-        else:
-            err_text = resp.text
-            # If domain is not yet verified on Resend, automatically fallback to account email so notifications are never dropped
-            if resp.status_code == 403 and "triplefourmedia@gmail.com" in err_text:
-                payload_data["to"] = ["triplefourmedia@gmail.com"]
-                fallback_resp = requests.post("https://api.resend.com/emails", json=payload_data, headers=headers, timeout=12)
-                if fallback_resp.status_code in [200, 201]:
-                    data = fallback_resp.json()
-                    return True, data.get("id", "delivered_fallback")
-            return False, f"Resend API HTTP {resp.status_code}: {err_text}"
-    except Exception as e:
-        return False, str(e)
+        return False, f"Resend API HTTP {resp.status_code}"
+    except (requests.RequestException, ValueError):
+        return False, "Resend delivery failed"
+
 
 @app.post("/api/feedback")
 def api_submit_feedback(payload: FeedbackPayload, request: Request):
+    enforce_limit(request, "feedback", 5, 600)
     # 0. Anti-bot honeypot check: If automated bot filled the hidden honeypot field, silently succeed without saving
     if payload.bot_check and payload.bot_check.strip():
         return {"success": True, "message": "Thank you! Your report has been submitted successfully."}
 
-    # IP Rate limit: max 5 submissions per 10 minutes per IP address
-    client_ip = request.headers.get("X-Forwarded-For", request.client.host if request.client else "unknown").split(",")[0].strip()
-    now = time.time()
-    recent = [t for t in FEEDBACK_RATE_LIMIT.get(client_ip, []) if now - t < 600]
-    if len(recent) >= 5:
-        raise HTTPException(status_code=429, detail="Too many submissions from your network. Please wait a few minutes before submitting again.")
-    recent.append(now)
-    FEEDBACK_RATE_LIMIT[client_ip] = recent
-
     cleaned_email = payload.email.strip()
     cleaned_msg = payload.message.strip()
 
-    if not cleaned_email or "@" not in cleaned_email or "." not in cleaned_email:
+    if not re.fullmatch(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", cleaned_email):
         raise HTTPException(status_code=400, detail="Please provide a valid email address.")
     if not cleaned_msg:
         raise HTTPException(status_code=400, detail="Please enter message or bug details.")
 
+    payload.email = cleaned_email
+    payload.category = payload.category or "Bug Report"
     # 1. Always record locally in persistent app_state SQLite first so no query is ever lost
     submission_id = None
     try:
@@ -1586,7 +1618,7 @@ def api_submit_feedback(payload: FeedbackPayload, request: Request):
         cursor.execute("""
         INSERT INTO feedback_submissions (name, email, category, statute_reference, message)
         VALUES (?, ?, ?, ?, ?)
-        """, (payload.name.strip(), cleaned_email, payload.category, (payload.statute_reference or "").strip(), cleaned_msg))
+        """, ((payload.name or "").strip(), cleaned_email, payload.category, (payload.statute_reference or "").strip(), cleaned_msg))
         submission_id = cursor.lastrowid
         conn.commit()
         conn.close()
@@ -1610,6 +1642,8 @@ def api_submit_feedback(payload: FeedbackPayload, request: Request):
         except Exception as e:
             print(f"[!] Warning: Could not update feedback delivery record: {e}")
 
+    if not submission_id and not email_sent:
+        raise HTTPException(503, "Report could not be saved or sent. Please try again later.")
     message_response = "Thank you! Your report has been submitted successfully."
     if not email_sent:
         print(f"[*] Feedback logged locally. Resend dispatch note: {resend_result}")
@@ -1657,9 +1691,9 @@ def get_sitemap():
     return Response(content=content, media_type="application/xml")
 
 @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
-def web_dashboard():
+def web_dashboard(request: Request):
     with open("index.html", "r", encoding="utf-8") as f:
-        return f.read()
+        return f.read().replace("<script", f'<script nonce="{request.state.nonce}"')
 
 @app.api_route("/health", methods=["GET", "HEAD"])
 def health_check():

@@ -3,6 +3,8 @@ import shutil
 import sqlite3
 import tempfile
 import unittest
+import re
+from unittest.mock import patch
 from pathlib import Path
 from fastapi.testclient import TestClient
 
@@ -156,6 +158,7 @@ class TestServerRetrieval(unittest.TestCase):
         self.assertEqual(empty_resp.status_code, 200)
         self.assertEqual(empty_resp.json()["results"], [])
 
+    @patch.dict(os.environ, {"RESEND_API_KEY": ""})
     def test_feedback_isolated_to_app_state_db(self):
         # Use strictly fictional test payload
         resp = self.client.post(
@@ -184,6 +187,105 @@ class TestServerRetrieval(unittest.TestCase):
         has_tbl = stat_conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='feedback_submissions';").fetchone()
         stat_conn.close()
         self.assertIsNone(has_tbl)
+
+
+class TestHardening(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(server.app)
+        self.addCleanup(self.client.close)
+        windows = patch.object(server, "_rate_windows", {})
+        windows.start()
+        self.addCleanup(windows.stop)
+
+    def test_policy_and_controls(self):
+        for path in ("/", "/terms"):
+            page = self.client.get(path)
+            policy = page.headers["content-security-policy"]
+            nonce = re.search(r"script-src 'nonce-([^']+)'", policy)[1]
+            self.assertNotIn(nonce, self.client.get(path).text)
+            self.assertIn("frame-ancestors 'none'", policy)
+            self.assertIn("script-src-attr 'none'", policy)
+            self.assertNotIn("unsafe-eval", policy)
+            self.assertNotRegex(page.text, r"\son(?:click|input|submit)=")
+            self.assertEqual(page.text.count("<script"), page.text.count(f'<script nonce="{nonce}"'))
+            self.assertNotIn("/api/watcher/check", page.text)
+        self.assertEqual(self.client.head("/").status_code, 200)
+        self.assertEqual(self.client.get("/docs").status_code, 200)
+
+    @patch("engine.legislative_watcher.run_legislative_check", return_value={"ok": True})
+    @patch.dict(os.environ, {"JURISNG_WATCHER_TOKEN": ""})
+    def test_watcher_guard(self, scan):
+        url = "/api/watcher/check"
+        self.assertEqual(self.client.post(url).status_code, 503)
+        os.environ["JURISNG_WATCHER_TOKEN"] = "fictional-test-value"
+        for auth in ("", "Basic fictional-test-value", "Bearer wrong"):
+            self.assertEqual(self.client.post(url, headers={"Authorization": auth}).status_code, 401)
+        scan.assert_not_called()
+        headers = {"Authorization": "Bearer fictional-test-value"}
+        self.assertTrue(self.client.post(url, headers=headers).json()["ok"])
+        self.assertEqual(self.client.post(url, headers=headers).status_code, 429)
+        scan.assert_called_once_with(notify=True)
+        self.assertEqual(self.client.get("/api/watcher/status").status_code, 200)
+
+    @patch.dict(os.environ, {"RESEND_API_KEY": "fictional", "FEEDBACK_RECIPIENT_EMAIL": "desk@example.test"})
+    @patch("server.requests.post")
+    def test_email_escaping_and_delivery(self, send):
+        marker = '<b>"&</b>'
+        payload = server.FeedbackPayload(email="o'neil@example.test", message=marker,
+                                         category=marker, statute_reference=marker, name=marker + "\r\nTest")
+        send.return_value.status_code = 403
+        send.return_value.text = "private provider response"
+        self.assertEqual(server.send_resend_email(payload), (False, "Resend API HTTP 403"))
+        send.assert_called_once()
+        data = send.call_args.kwargs["json"]
+        self.assertEqual(data["to"], ["desk@example.test"])
+        self.assertNotIn(marker, data["html"])
+        self.assertEqual(data["html"].count("&lt;b&gt;&quot;&amp;&lt;/b&gt;"), 4)
+        self.assertIn("mailto:o%27neil@example.test", data["html"])
+        self.assertIn("o&#x27;neil@example.test", data["html"])
+        self.assertNotRegex(data["subject"], r"[\r\n]")
+        send.return_value.status_code = 200
+        send.return_value.json.return_value = {"id": "sample"}
+        self.assertEqual(server.send_resend_email(payload), (True, "sample"))
+        send.side_effect = server.requests.Timeout("private provider response")
+        self.assertEqual(server.send_resend_email(payload), (False, "Resend delivery failed"))
+
+    @patch("server.send_resend_email")
+    def test_feedback_limits_and_validation(self, send):
+        data = {"message": "Test only", "email": "sample@example.test"}
+        url = "/api/feedback"
+        self.assertEqual(self.client.post(url, json=dict(data, message="x"*10001)).status_code, 422)
+        for email in ("invalid", "a@example.test\r\nBcc: b@example.test", 'a"@example.test'):
+            self.assertEqual(self.client.post(url, json=dict(data, email=email)).status_code, 400)
+        for i in range(2):
+            self.assertEqual(self.client.post(url, json=dict(data, bot_check="filled")).status_code, 200)
+        limited = self.client.post(url, json=data, headers={"X-Forwarded-For": "192.0.2.7"})
+        self.assertEqual(limited.status_code, 429)
+        self.assertTrue(int(limited.headers["retry-after"]) > 0)
+        send.assert_not_called()
+
+    @patch("server.send_resend_email", return_value=(False, "offline"))
+    def test_delivery_failure_persists_or_reports_error(self, send):
+        data = {"message": "Fictional report", "email": "offline@example.test",
+                "name": None, "category": None}
+        response = self.client.post("/api/feedback", json=data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["email_sent"])
+        with sqlite3.connect(_TMP_APP_DB) as db:
+            row = db.execute("SELECT email_sent, error_log FROM feedback_submissions WHERE id=?",
+                             (response.json()["submission_id"],)).fetchone()
+        self.assertEqual(row, (0, "offline"))
+        with patch.object(server, "APP_STATE_DB_PATH", Path(_TMP_DIR.name)):
+            self.assertEqual(self.client.post("/api/feedback", json=data).status_code, 503)
+
+    def test_search_window_and_expiry(self):
+        self.assertEqual(self.client.get("/api/search", params={"q": "x"*2001}).status_code, 422)
+        server._rate_windows["search"] = {"testclient": [server.time.monotonic()]*60}
+        url = "/api/search?q=Section%2084%20Evidence%20Act"
+        self.assertEqual(self.client.get(url).status_code, 429)
+        server._rate_windows["search"]["testclient"] = [server.time.monotonic()-61]*60
+        with patch.object(server, "API_KEY", ""):
+            self.assertEqual(self.client.get(url).status_code, 200)
 
 
 if __name__ == "__main__":
