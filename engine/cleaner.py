@@ -100,9 +100,9 @@ def clean_section_text(text: str, sec_title: str = "") -> str:
         flags=re.IGNORECASE,
     )
 
-    # 6. Clerk signature lines at tail
+    # 6. Clerk signature lines at tail (standalone line, not mid-sentence prose)
     text = re.sub(
-        r"\n+(?:[A-Z][a-zA-Z\.\,\s\-]+(?:\n|\r\n))?Clerk\s+to\s+the\s+National\s+Assembly[\s\S]*$",
+        r"\n+(?:[A-Z][a-zA-Z\.\,\s\-]+(?:\n|\r\n))?Clerk\s+to\s+the\s+National\s+Assembly\s*(?:\n[\s\S]*)?$",
         "",
         text,
         flags=re.IGNORECASE,
@@ -114,9 +114,9 @@ def clean_section_text(text: str, sec_title: str = "") -> str:
         flags=re.IGNORECASE,
     )
 
-    # 7. Presidential assent at tail
+    # 7. Presidential assent at tail (standalone line)
     text = re.sub(
-        r"\n+I\s+Assent[\s\S]*$",
+        r"\n+I\s+Assent\b[\s\S]*$",
         "",
         text,
         flags=re.IGNORECASE,
@@ -140,18 +140,18 @@ def clean_section_text(text: str, sec_title: str = "") -> str:
     # Glued page numbers like 'sectionLl-4'
     text = re.sub(r"(?<=[a-z])(?:Ll|LI|L1|LJ|L!|T14|Tl4|E14|El4)\s*[-–—~]\s*\d{1,3}", "", text)
 
-    # Full running headers with CAP.<Code>
-    page_code = r"(?:[A-Za-z0-9!]{1,4}\s*[\-–—~]\s*\d{1,3}\b)"
-    issue_code = r"(?:[\(\[]?\s*(?:Issue|lssue|lssuc|1ssue)\s*[^\]\)\n\r]{0,12}[\]\)]?)"
+    # Full running headers with CAP.<Code> (NEVER match lowercase English words like 'capital', 'captain', 'capable')
+    page_code = r"(?:(?:Ll|LI|L1|LJ|L!|T14|Tl4|E14|El4|[A-Z]{1,2}\d?)\s*[\-–—~]\s*\d{1,3}\b)"
+    issue_code = r"(?:[\(\[]\s*(?:[Ii1]ssue|lssue|lssuc)\s*\d{1,2}\s*[\)\]])"
     decor = r"[\-–—~_·\s]+"
     act_suffix = r"(?:\s+(?:National Drug Law Enforcement Agency|Trade Unions|Trude Unions|Labour|Trade Marks|Evidence|Personal Income Tax)\s*(?:Act)?)?"
 
+    cap_token = r"(?:\b(?:CAP|Cap)\.\s*[A-Za-z0-9]{1,4}\b|\bCAP\s+[A-Z0-9][A-Za-z0-9]{0,3}\b|\bCAP(?:Ll|L1|LI|T14|Tl4|P8|E14)\b)"
     combined_header = re.compile(
         rf"(?:{page_code}\s*)?(?:{issue_code}\s*)?(?:{page_code}\s*)?"
         rf"(?:{decor})?"
-        rf"\bCAP\.?\s*[A-Za-z0-9]{{1,4}}\b"
-        rf"{act_suffix}",
-        re.IGNORECASE,
+        rf"{cap_token}"
+        rf"(?i:{act_suffix})",
     )
 
     def header_repl(m):
@@ -171,8 +171,7 @@ def clean_section_text(text: str, sec_title: str = "") -> str:
     # Standalone loose-leaf CAP.<Code> at line end, sentence end, or before subsection
     # e.g., 'mine. CAP.Ll\n(2)' or '[Cap. 91 of 1958 Edition.] CAP.Ll'
     standalone_cap = re.compile(
-        r"\s*\bCAP\.?(?:Ll|L1|LI|T14|Tl4|P8)\b(?=\s*(?:[\r\n]|\([0-9a-zA-Z]+\)|$))",
-        re.IGNORECASE,
+        r"\s*\b(?:CAP|Cap)\.?(?:Ll|L1|LI|T14|Tl4|P8)\b(?=\s*(?:[\r\n]|\([0-9a-zA-Z]+\)|$))",
     )
     text = standalone_cap.sub("", text)
 
@@ -182,8 +181,8 @@ def clean_section_text(text: str, sec_title: str = "") -> str:
         "",
         text,
     )
-    # Clean loose-leaf binding margins & excessive decorative dashes/dots
-    text = re.sub(r"[\-–—~_·\.]{4,}", "", text)
+    # Clean loose-leaf binding margins & excessive decorative dashes/dots (preserve underscores for statutory form blanks)
+    text = re.sub(r"[\-–—~·\.]{4,}", "", text)
 
     # 10. High-fidelity OCR repairs
     text = re.sub(r"\bSubjection\s*\((?=\d+\))", "Subsection (", text, flags=re.IGNORECASE)
@@ -217,7 +216,7 @@ def clean_section_text(text: str, sec_title: str = "") -> str:
                     prefix = clean_first_stripped[:split_len].strip()
                     n_prefix = _norm_title(prefix)
                     if difflib.SequenceMatcher(None, n_title, n_prefix).ratio() >= 0.85:
-                        remainder = clean_first[split_len:].strip()
+                        remainder = clean_first_stripped[split_len:].strip()
                         m_sub = re.match(
                             r"^(?:[\(\[]\s*([0-9a-zA-Z!]+)\s*[\)\]]|\b(?:The|Where|Subject|In|Every|No|Any|A|An|All|Upon|Until|When|If|Unless|Except|Notwithstanding|It|There|Whoever|Nothing)\b)",
                             remainder,

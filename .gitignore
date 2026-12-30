@@ -28,3 +28,5 @@ Thumbs.db
 *.log
 *.tmp
 scratch/
+data/app_state.db
+backups/phase1_20261214/

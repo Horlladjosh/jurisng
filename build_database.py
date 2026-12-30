@@ -1,3 +1,4 @@
+import os
 import sqlite3
 import json
 import sys
@@ -9,7 +10,63 @@ from engine.cleaner import clean_statute_dict
 from engine.lint_corpus import lint_statute
 
 DB_PATH = Path("data/nigerian_law.db")
+APP_STATE_DB_PATH = Path(os.environ.get("JURISNG_APP_DB_PATH", "data/app_state.db"))
 JSON_DIR = Path("data/json_laws")
+
+
+def preserve_feedback_submissions():
+    """Migrate any feedback_submissions rows from statutory DB to app_state.db before rebuild."""
+    if not DB_PATH.exists():
+        return
+    src = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    try:
+        has_table = src.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='feedback_submissions';"
+        ).fetchone()
+        if not has_table:
+            return
+        rows = src.execute(
+            "SELECT name, email, category, statute_reference, message, created_at, email_sent, resend_id, error_log "
+            "FROM feedback_submissions ORDER BY id;"
+        ).fetchall()
+        if not rows:
+            return
+        APP_STATE_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        dst = sqlite3.connect(APP_STATE_DB_PATH)
+        dst.execute("""
+        CREATE TABLE IF NOT EXISTS feedback_submissions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT,
+            email TEXT NOT NULL,
+            category TEXT NOT NULL,
+            statute_reference TEXT,
+            message TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            email_sent INTEGER DEFAULT 0,
+            resend_id TEXT,
+            error_log TEXT
+        );
+        """)
+        migrated = 0
+        for row in rows:
+            exists = dst.execute(
+                "SELECT 1 FROM feedback_submissions WHERE email = ? AND created_at = ? AND message = ? LIMIT 1;",
+                (row[1], row[5], row[4]),
+            ).fetchone()
+            if not exists:
+                dst.execute(
+                    "INSERT INTO feedback_submissions (name, email, category, statute_reference, message, created_at, email_sent, resend_id, error_log) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);",
+                    row,
+                )
+                migrated += 1
+        dst.commit()
+        dst.close()
+        if migrated:
+            print(f"[*] Preserved {migrated} feedback submission(s) into {APP_STATE_DB_PATH}")
+    finally:
+        src.close()
+
 
 def init_db():
     json_files = sorted(list(JSON_DIR.glob("*.json")))
@@ -27,6 +84,7 @@ def init_db():
     print(f"[+] QA Gate Passed: All {len(json_files)} statutes meet 100% Corpus Invariants.")
 
     if DB_PATH.exists():
+        preserve_feedback_submissions()
         DB_PATH.unlink()
         print(f"[*] Rebuilding database at {DB_PATH}...")
 

@@ -20,6 +20,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 DB_PATH = Path(os.environ.get("JURISNG_DB_PATH", "data/nigerian_law.db"))
+APP_STATE_DB_PATH = Path(os.environ.get("JURISNG_APP_DB_PATH", "data/app_state.db"))
 API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
 FEEDBACK_RECIPIENT_EMAIL = os.environ.get("FEEDBACK_RECIPIENT_EMAIL", "").strip()
@@ -320,7 +321,7 @@ def check_statute_overview(query: str, conn) -> Optional[dict]:
         'legal practitioners act': 'legal_practitioners_act',
         'lpa': 'legal_practitioners_act',
         'national health act': 'national_health_act_2014',
-        'dishonoured cheques act': 'dishonoured_cheques_act',
+        'dishonoured cheques act': 'dishonoured_cheques_act_1977',
         'firearms act': 'firearms_act',
         'food and drugs act': 'food_and_drugs_act',
         'nafdac act': 'nafdac_act',
@@ -330,7 +331,7 @@ def check_statute_overview(query: str, conn) -> Optional[dict]:
         'student loan act': 'student_loans_act_2023',
         'students loans act': 'student_loans_act_2023',
         'nlrc act': 'nlrc_act_2022',
-        'national lottery act': 'nlrc_act_2022',
+        'national lottery act': 'national_lottery_act_2005',
         'nsipa': 'nsipa_act_2023',
         'nsipa act': 'nsipa_act_2023',
         'acts authentication act': 'acts_authentication_act_1961',
@@ -755,7 +756,7 @@ LEGAL_DOMAINS = [
     {
         'id': 'fundamental_human_rights',
         'keywords': ['human rights', 'fundamental rights', 'freedom of speech', 'freedom of expression', 'protest', 'peaceful assembly', 'freedom of religion', 'discrimination', 'right to life', 'unlawful detention'],
-        'target_statutes': ['Constitution of the Federal Republic of Nigeria 1999 (as amended)', 'National Human Rights Commission Act'],
+        'target_statutes': ['Constitution of the Federal Republic of Nigeria 1999 (as amended)', 'NHRC Act'],
         'primary_terms': ['right to personal liberty', 'right to fair hearing', 'right to freedom of expression and the press', 'right to peaceful assembly and association', 'right to freedom of thought, conscience and religion'],
         'determination': "Chapter IV (Sections 33 to 46) of the 1999 Constitution of the Federal Republic of Nigeria guarantees the fundamental human rights of every citizen, including personal liberty (s. 35), fair hearing (s. 36), privacy (s. 37), freedom of expression (s. 39), and peaceful assembly (s. 40). Any infringement is directly actionable before the High Court under the Fundamental Rights (Enforcement Procedure) Rules."
     },
@@ -866,7 +867,7 @@ LEGAL_DOMAINS = [
         'target_statutes': [
             'National Agency for Food and Drug Administration and Control Act', 
             'Food and Drugs Act', 
-            'Pharmacy Council of Nigeria (Establishment) Act, 2022', 
+            'Pharmacy Council Act', 
             'Federal Competition and Consumer Protection Act, 2018'
         ],
         'primary_terms': [
@@ -1276,9 +1277,37 @@ def api_statutes():
 def api_statute_sections(statute: str):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    search_term = f"%{statute.split(',')[0].strip()}%"
-    cursor.execute("SELECT statute_title, section_number, section_title, part, full_text FROM sections_fts WHERE statute_title LIKE ? ORDER BY CAST(section_number AS INTEGER)", (search_term,))
+    clean_statute = statute.strip()
+
+    # 1. Prefer exact statute_title match to prevent LIKE collisions (e.g. ITF vs NSITF, Cybercrimes 2015 vs 2024)
+    cursor.execute(
+        "SELECT statute_title, section_number, section_title, part, full_text "
+        "FROM sections_fts WHERE statute_title = ? "
+        "ORDER BY CAST(section_number AS INTEGER), section_number;",
+        (clean_statute,),
+    )
     rows = cursor.fetchall()
+
+    # 2. Fallback to LIKE only if exact title did not match, resolving to a single best matching title
+    if not rows:
+        for candidate in (clean_statute, clean_statute.split(',')[0].strip()):
+            cursor.execute(
+                "SELECT DISTINCT statute_title FROM sections_fts WHERE statute_title LIKE ?;",
+                (f"%{candidate}%",),
+            )
+            matched_titles = [r[0] for r in cursor.fetchall()]
+            if matched_titles:
+                # Pick shortest / closest title rather than mixing multiple statutes
+                best_title = min(matched_titles, key=lambda t: (abs(len(t) - len(clean_statute)), len(t)))
+                cursor.execute(
+                    "SELECT statute_title, section_number, section_title, part, full_text "
+                    "FROM sections_fts WHERE statute_title = ? "
+                    "ORDER BY CAST(section_number AS INTEGER), section_number;",
+                    (best_title,),
+                )
+                rows = cursor.fetchall()
+                break
+
     conn.close()
     return [{"statute": r[0], "section_number": r[1], "section_title": r[2], "part": r[3], "full_text": r[4]} for r in rows]
 
@@ -1378,12 +1407,11 @@ class FeedbackPayload(BaseModel):
 FEEDBACK_RATE_LIMIT = {}
 
 def init_feedback_table():
-    if not DB_PATH.exists():
-        return
     try:
-        conn = sqlite3.connect(DB_PATH)
-        cursor = conn.cursor()
-        cursor.execute("""
+        APP_STATE_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        app_conn = sqlite3.connect(APP_STATE_DB_PATH)
+        app_cursor = app_conn.cursor()
+        app_cursor.execute("""
         CREATE TABLE IF NOT EXISTS feedback_submissions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT,
@@ -1397,12 +1425,39 @@ def init_feedback_table():
             error_log TEXT
         );
         """)
-        conn.commit()
-        conn.close()
+        app_conn.commit()
+
+        # Reversible migration: preserve any pre-existing feedback rows from statutory DB
+        if DB_PATH.exists():
+            src_conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+            src_cursor = src_conn.cursor()
+            has_table = src_cursor.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='feedback_submissions';"
+            ).fetchone()
+            if has_table:
+                src_rows = src_cursor.execute(
+                    "SELECT name, email, category, statute_reference, message, created_at, email_sent, resend_id, error_log "
+                    "FROM feedback_submissions ORDER BY id;"
+                ).fetchall()
+                for row in src_rows:
+                    exists = app_cursor.execute(
+                        "SELECT 1 FROM feedback_submissions WHERE email = ? AND created_at = ? AND message = ? LIMIT 1;",
+                        (row[1], row[5], row[4]),
+                    ).fetchone()
+                    if not exists:
+                        app_cursor.execute(
+                            "INSERT INTO feedback_submissions (name, email, category, statute_reference, message, created_at, email_sent, resend_id, error_log) "
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);",
+                            row,
+                        )
+                app_conn.commit()
+            src_conn.close()
+
+        app_conn.close()
     except Exception as e:
         print(f"[!] Warning: Could not initialize feedback table: {e}")
 
-# Initialize table on startup
+# Initialize persistent app-state table on startup
 init_feedback_table()
 
 def send_resend_email(payload: FeedbackPayload) -> Tuple[bool, str]:
@@ -1523,10 +1578,10 @@ def api_submit_feedback(payload: FeedbackPayload, request: Request):
     if not cleaned_msg:
         raise HTTPException(status_code=400, detail="Please enter message or bug details.")
 
-    # 1. Always record locally in SQLite first so no query is ever lost
+    # 1. Always record locally in persistent app_state SQLite first so no query is ever lost
     submission_id = None
     try:
-        conn = sqlite3.connect(DB_PATH)
+        conn = sqlite3.connect(APP_STATE_DB_PATH)
         cursor = conn.cursor()
         cursor.execute("""
         INSERT INTO feedback_submissions (name, email, category, statute_reference, message)
@@ -1544,7 +1599,7 @@ def api_submit_feedback(payload: FeedbackPayload, request: Request):
     # 3. Update SQLite record with delivery result
     if submission_id:
         try:
-            conn = sqlite3.connect(DB_PATH)
+            conn = sqlite3.connect(APP_STATE_DB_PATH)
             cursor = conn.cursor()
             if email_sent:
                 cursor.execute("UPDATE feedback_submissions SET email_sent = 1, resend_id = ? WHERE id = ?", (resend_result, submission_id))
